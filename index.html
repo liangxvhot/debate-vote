@@ -1,667 +1,624 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
-<html>
+<!DOCTYPE html>
+<html lang="zh-CN">
 <head>
-  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-  <meta http-equiv="Content-Style-Type" content="text/css">
-  <title></title>
-  <meta name="Generator" content="Cocoa HTML Writer">
-  <meta name="CocoaVersion" content="2685.5">
-  <style type="text/css">
-    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
-    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; min-height: 14.0px}
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>辩论投票</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f5f5f5; min-height: 100vh; }
+        
+        .vote-page { display: none; max-width: 500px; margin: 0 auto; padding: 30px 20px; text-align: center; }
+        .vote-page.active { display: block; }
+        .vote-page h1 { font-size: 1.6rem; margin-bottom: 8px; color: #333; }
+        .subtitle { color: #999; margin-bottom: 30px; font-size: 0.9rem; }
+        
+        .current-choice { background: white; border-radius: 16px; padding: 20px; margin-bottom: 25px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .current-choice h3 { color: #666; font-size: 0.9rem; margin-bottom: 10px; }
+        .choice-display { font-size: 2rem; font-weight: bold; padding: 15px; border-radius: 12px; display: inline-block; min-width: 200px; }
+        .choice-red { color: #ff4757; background: rgba(255,71,87,0.1); }
+        .choice-blue { color: #3742fa; background: rgba(55,66,250,0.1); }
+        .choice-none { color: #999; background: #f0f0f0; }
+        
+        .vote-buttons { display: flex; gap: 15px; justify-content: center; margin-top: 20px; }
+        .vote-btn-large { 
+            width: 130px; height: 130px; border-radius: 20px; border: none; 
+            font-size: 1.1rem; font-weight: bold; color: white; cursor: pointer; 
+            transition: all 0.3s; display: flex; flex-direction: column; 
+            align-items: center; justify-content: center; gap: 8px;
+            position: relative;
+        }
+        .vote-btn-large:hover { transform: scale(1.05); }
+        .vote-btn-large:active { transform: scale(0.95); }
+        .vote-btn-large.selected { 
+            box-shadow: 0 0 0 4px #ffd700, 0 10px 30px rgba(0,0,0,0.2);
+            animation: selectedPulse 1.5s infinite;
+        }
+        @keyframes selectedPulse {
+            0%, 100% { box-shadow: 0 0 0 4px #ffd700, 0 10px 30px rgba(0,0,0,0.2); }
+            50% { box-shadow: 0 0 0 8px rgba(255,215,0,0.3), 0 10px 30px rgba(0,0,0,0.2); }
+        }
+        
+        .btn-red { background: linear-gradient(135deg, #ff4757, #ff6b81); box-shadow: 0 8px 25px rgba(255,71,87,0.3); }
+        .btn-blue { background: linear-gradient(135deg, #3742fa, #5352ed); box-shadow: 0 8px 25px rgba(55,66,250,0.3); }
+        .vote-icon { font-size: 2rem; }
+        .check-mark { 
+            position: absolute; top: -5px; right: -5px; 
+            width: 30px; height: 30px; background: #ffd700; 
+            border-radius: 50%; display: none; align-items: center; 
+            justify-content: center; font-size: 1rem; color: #333;
+        }
+        .vote-btn-large.selected .check-mark { display: flex; }
+        
+        .change-tip { margin-top: 20px; color: #888; font-size: 0.85rem; padding: 10px; background: rgba(0,0,0,0.03); border-radius: 8px; }
+        
+        .live-counts { display: flex; justify-content: center; gap: 30px; margin-top: 25px; padding: 15px; background: white; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .live-count-item { text-align: center; }
+        .live-count-item .num { font-size: 1.5rem; font-weight: bold; }
+        .live-count-item .num.red { color: #ff4757; }
+        .live-count-item .num.blue { color: #3742fa; }
+        .live-count-item .label { font-size: 0.75rem; color: #999; margin-top: 4px; }
+
+        .admin-page { display: none; min-height: 100vh; background: #0a0a0a; color: white; }
+        .admin-page.active { display: block; }
+        
+        .login-screen { 
+            display: flex; flex-direction: column; align-items: center; 
+            justify-content: center; min-height: 100vh; gap: 20px;
+        }
+        .login-screen h2 { font-size: 2rem; margin-bottom: 20px; }
+        .login-screen input { 
+            padding: 15px 20px; font-size: 1.1rem; border: 2px solid #333; 
+            background: #1a1a1a; color: white; border-radius: 10px; width: 280px; text-align: center;
+        }
+        .login-screen input:focus { outline: none; border-color: #3742fa; }
+        .login-btn { 
+            padding: 12px 40px; background: #3742fa; color: white; 
+            border: none; border-radius: 10px; font-size: 1rem; cursor: pointer;
+        }
+        .login-error { color: #ff4757; font-size: 0.9rem; opacity: 0; transition: opacity 0.3s; }
+        .login-error.show { opacity: 1; }
+        
+        .admin-panel { display: none; padding: 25px; max-width: 1200px; margin: 0 auto; }
+        .admin-panel.active { display: block; }
+        
+        .admin-header { 
+            display: flex; justify-content: space-between; align-items: center; 
+            margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid #333;
+        }
+        .admin-header h1 { font-size: 1.6rem; }
+        .live-badge { display: flex; align-items: center; gap: 8px; color: #2ed573; font-size: 0.85rem; }
+        .live-dot { width: 8px; height: 8px; background: #2ed573; border-radius: 50%; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+        
+        .qr-display { 
+            background: #1a1a1a; border-radius: 20px; padding: 25px; 
+            text-align: center; margin-bottom: 25px; border: 1px solid #333;
+        }
+        .qr-display h3 { margin-bottom: 15px; color: #888; font-size: 1rem; }
+        #qrcode-public { display: inline-block; padding: 12px; background: white; border-radius: 12px; }
+        .qr-url { margin-top: 12px; color: #666; font-size: 0.85rem; word-break: break-all; }
+        .copy-btn { 
+            margin-top: 8px; padding: 8px 20px; background: #333; color: white; 
+            border: none; border-radius: 6px; cursor: pointer; font-size: 0.8rem;
+        }
+        
+        .main-display {
+            background: #1a1a1a; border-radius: 20px; padding: 30px; 
+            margin-bottom: 25px; border: 1px solid #333; text-align: center;
+        }
+        .total-votes-display { font-size: 1.2rem; color: #888; margin-bottom: 20px; }
+        .total-votes-display span { color: #2ed573; font-weight: bold; font-size: 1.5rem; }
+        
+        /* 对抗柱状图样式 */
+        .battle-chart {
+            position: relative;
+            height: 120px;
+            margin: 30px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .battle-bars {
+            display: flex;
+            width: 100%;
+            height: 80px;
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #333;
+        }
+        .battle-bar {
+            height: 100%;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.4rem;
+            position: relative;
+        }
+        .battle-red {
+            background: linear-gradient(180deg, #ff4757, #ff6b81);
+            border-right: 3px solid #ffd700;
+        }
+        .battle-blue {
+            background: linear-gradient(180deg, #3742fa, #5352ed);
+            border-left: 3px solid #ffd700;
+        }
+        .battle-center {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+            background: #ffd700;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #333;
+            box-shadow: 0 0 20px rgba(255,215,0,0.5);
+            z-index: 10;
+        }
+        .battle-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+        .battle-label-red { color: #ff4757; }
+        .battle-label-blue { color: #3742fa; }
+        .battle-tug {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #888;
+        }
+        .battle-tug span {
+            color: #ffd700;
+            font-weight: bold;
+        }
+        
+        .stats-grid { 
+            display: grid; grid-template-columns: repeat(4, 1fr); 
+            gap: 15px; margin-bottom: 25px;
+        }
+        .stat-card { 
+            background: #1a1a1a; border-radius: 16px; padding: 20px; 
+            border: 1px solid #333; text-align: center;
+        }
+        .stat-card.red { border-top: 4px solid #ff4757; }
+        .stat-card.blue { border-top: 4px solid #3742fa; }
+        .stat-card.total { border-top: 4px solid #2ed573; }
+        .stat-card.change { border-top: 4px solid #ffa502; }
+        .stat-label { color: #888; font-size: 0.8rem; margin-bottom: 8px; }
+        .stat-value { font-size: 2.2rem; font-weight: bold; }
+        .stat-card.red .stat-value { color: #ff4757; }
+        .stat-card.blue .stat-value { color: #3742fa; }
+        .stat-card.total .stat-value { color: #2ed573; }
+        .stat-card.change .stat-value { color: #ffa502; }
+        
+        .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 25px; }
+        .ctrl-btn { 
+            padding: 10px 18px; background: #1a1a1a; border: 1px solid #444; 
+            color: white; border-radius: 8px; cursor: pointer; 
+            transition: all 0.3s; font-size: 0.85rem;
+        }
+        .ctrl-btn:hover { background: #333; }
+        .ctrl-btn.danger { border-color: #ff4757; color: #ff4757; }
+        .ctrl-btn.danger:hover { background: #ff4757; color: white; }
+        
+        .log-section { 
+            background: #1a1a1a; border-radius: 20px; padding: 25px; 
+            border: 1px solid #333;
+        }
+        .log-section h3 { color: #888; font-size: 1rem; margin-bottom: 15px; }
+        .log-list { max-height: 200px; overflow-y: auto; }
+        .log-item { 
+            display: flex; align-items: center; padding: 8px 12px; 
+            margin: 4px 0; border-radius: 8px; font-size: 0.85rem;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn { 
+            from { opacity: 0; transform: translateX(-20px); } 
+            to { opacity: 1; transform: translateX(0); } 
+        }
+        .log-red { background: rgba(255,71,87,0.1); border-left: 3px solid #ff4757; }
+        .log-blue { background: rgba(55,66,250,0.1); border-left: 3px solid #3742fa; }
+        .log-change { background: rgba(255,165,2,0.1); border-left: 3px solid #ffa502; }
+        .log-time { color: #666; min-width: 70px; font-size: 0.75rem; }
+        .log-badge { 
+            padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; 
+            font-weight: bold; margin-right: 8px; min-width: 50px; text-align: center;
+        }
+        .badge-red { background: #ff4757; }
+        .badge-blue { background: #3742fa; }
+        .badge-change { background: #ffa502; color: #000; }
+
+        @media (max-width: 768px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .vote-buttons { flex-direction: column; align-items: center; }
+            .battle-bar { font-size: 1rem; }
+            .battle-center { width: 50px; height: 50px; font-size: 1rem; }
+        }
+    </style>
 </head>
 <body>
-<p class="p1">&lt;!DOCTYPE html&gt;</p>
-<p class="p1">&lt;html lang="zh-CN"&gt;</p>
-<p class="p1">&lt;head&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta charset="UTF-8"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;title&gt;辩论投票 - 可随时改票&lt;/title&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"&gt;&lt;/script&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;style&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>* { margin: 0; padding: 0; box-sizing: border-box; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>body { font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f5f5f5; min-height: 100vh; }</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>/* ========== 投票页面 ========== */</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.vote-page { display: none; max-width: 500px; margin: 0 auto; padding: 30px 20px; text-align: center; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.vote-page.active { display: block; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.vote-page h1 { font-size: 1.6rem; margin-bottom: 8px; color: #333; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.subtitle { color: #999; margin-bottom: 30px; font-size: 0.9rem; }</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>.current-choice {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>background: white;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>border-radius: 16px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>padding: 20px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>margin-bottom: 25px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>box-shadow: 0 2px 10px rgba(0,0,0,0.05);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.current-choice h3 { color: #666; font-size: 0.9rem; margin-bottom: 10px; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.choice-display {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>font-size: 2rem;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>font-weight: bold;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>padding: 15px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>border-radius: 12px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>display: inline-block;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>min-width: 200px;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.choice-red { color: #ff4757; background: rgba(255,71,87,0.1); }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.choice-blue { color: #3742fa; background: rgba(55,66,250,0.1); }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.choice-none { color: #999; background: #f0f0f0; }</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>.vote-buttons { display: flex; gap: 15px; justify-content: center; margin-top: 20px; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.vote-btn-large {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>width: 130px; height: 130px; border-radius: 20px; border: none;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>font-size: 1.1rem; font-weight: bold; color: white; cursor: pointer;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>transition: all 0.3s; display: flex; flex-direction: column;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>align-items: center; justify-content: center; gap: 8px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>position: relative;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.vote-btn-large:hover { transform: scale(1.05); }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.vote-btn-large:active { transform: scale(0.95); }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.vote-btn-large.selected {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>box-shadow: 0 0 0 4px #ffd700, 0 10px 30px rgba(0,0,0,0.2);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>animation: selectedPulse 1.5s infinite;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>@keyframes selectedPulse {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>0%, 100% { box-shadow: 0 0 0 4px #ffd700, 0 10px 30px rgba(0,0,0,0.2); }</p>
-<p class="p1"><span class="Apple-converted-space">            </span>50% { box-shadow: 0 0 0 8px rgba(255,215,0,0.3), 0 10px 30px rgba(0,0,0,0.2); }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>.btn-red { background: linear-gradient(135deg, #ff4757, #ff6b81); box-shadow: 0 8px 25px rgba(255,71,87,0.3); }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.btn-blue { background: linear-gradient(135deg, #3742fa, #5352ed); box-shadow: 0 8px 25px rgba(55,66,250,0.3); }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.vote-icon { font-size: 2rem; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.check-mark {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>position: absolute; top: -5px; right: -5px;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>width: 30px; height: 30px; background: #ffd700;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>border-radius: 50%; display: none; align-items: center;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>justify-content: center; font-size: 1rem; color: #333;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.vote-btn-large.selected .check-mark { display: flex; }</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>.change-tip {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>margin-top: 20px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>color: #888;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>font-size: 0.85rem;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>padding: 10px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>background: rgba(0,0,0,0.03);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>border-radius: 8px;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>.live-counts {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>display: flex;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>justify-content: center;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>gap: 30px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>margin-top: 25px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>padding: 15px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>background: white;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>border-radius: 12px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>box-shadow: 0 2px 10px rgba(0,0,0,0.05);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.live-count-item { text-align: center; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.live-count-item .num { font-size: 1.5rem; font-weight: bold; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.live-count-item .num.red { color: #ff4757; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.live-count-item .num.blue { color: #3742fa; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.live-count-item .label { font-size: 0.75rem; color: #999; margin-top: 4px; }</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>/* ========== 后台页面 ========== */</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.admin-page { display: none; min-height: 100vh; background: #0a0a0a; color: white; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.admin-page.active { display: block; }</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>.login-screen {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>display: flex; flex-direction: column; align-items: center;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>justify-content: center; min-height: 100vh; gap: 20px;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.login-screen h2 { font-size: 2rem; margin-bottom: 20px; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.login-screen input {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>padding: 15px 20px; font-size: 1.1rem; border: 2px solid #333;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>background: #1a1a1a; color: white; border-radius: 10px;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>width: 280px; text-align: center;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.login-screen input:focus { outline: none; border-color: #3742fa; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.login-btn {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>padding: 12px 40px; background: #3742fa; color: white;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>border: none; border-radius: 10px; font-size: 1rem; cursor: pointer;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.login-error { color: #ff4757; font-size: 0.9rem; opacity: 0; transition: opacity 0.3s; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.login-error.show { opacity: 1; }</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>.admin-panel { display: none; padding: 25px; max-width: 1200px; margin: 0 auto; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.admin-panel.active { display: block; }</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>.admin-header {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>display: flex; justify-content: space-between; align-items: center;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid #333;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.admin-header h1 { font-size: 1.6rem; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.live-badge { display: flex; align-items: center; gap: 8px; color: #2ed573; font-size: 0.85rem; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.live-dot { width: 8px; height: 8px; background: #2ed573; border-radius: 50%; animation: pulse 2s infinite; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>.qr-display {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>background: #1a1a1a; border-radius: 20px; padding: 25px;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>text-align: center; margin-bottom: 25px; border: 1px solid #333;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.qr-display h3 { margin-bottom: 15px; color: #888; font-size: 1rem; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>#qrcode-public { display: inline-block; padding: 12px; background: white; border-radius: 12px; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.qr-url { margin-top: 12px; color: #666; font-size: 0.85rem; word-break: break-all; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.copy-btn {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>margin-top: 8px; padding: 8px 20px; background: #333; color: white;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>border: none; border-radius: 6px; cursor: pointer; font-size: 0.8rem;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>.main-display {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>background: #1a1a1a; border-radius: 20px; padding: 30px;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>margin-bottom: 25px; border: 1px solid #333; text-align: center;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.total-votes-display {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>font-size: 1.2rem; color: #888; margin-bottom: 20px;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.total-votes-display span { color: #2ed573; font-weight: bold; font-size: 1.5rem; }</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>.big-progress {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>height: 80px; background: #333; border-radius: 40px;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>overflow: hidden; display: flex; margin-bottom: 20px;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.big-segment {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>height: 100%; transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>display: flex; align-items: center; justify-content: center;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>font-weight: bold; font-size: 1.3rem; position: relative;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.big-red { background: linear-gradient(90deg, #ff4757, #ff6b81); }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.big-blue { background: linear-gradient(90deg, #3742fa, #5352ed); }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.segment-info {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>position: absolute; bottom: 8px; font-size: 0.75rem; opacity: 0.9;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>.vs-display {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>display: flex; justify-content: center; align-items: center; gap: 30px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>font-size: 1.5rem; font-weight: bold;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.vs-red { color: #ff4757; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.vs-blue { color: #3742fa; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.vs-vs { color: #666; font-size: 1.2rem; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.vs-diff {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>background: rgba(255,255,255,0.1); padding: 8px 20px;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>border-radius: 20px; font-size: 1rem; color: #ffd700;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>.stats-grid {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>display: grid; grid-template-columns: repeat(3, 1fr);<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>gap: 15px; margin-bottom: 25px;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.stat-card {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>background: #1a1a1a; border-radius: 16px; padding: 20px;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>border: 1px solid #333; text-align: center;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.stat-card.red { border-top: 4px solid #ff4757; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.stat-card.blue { border-top: 4px solid #3742fa; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.stat-card.total { border-top: 4px solid #2ed573; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.stat-card.change { border-top: 4px solid #ffa502; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.stat-label { color: #888; font-size: 0.8rem; margin-bottom: 8px; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.stat-value { font-size: 2.2rem; font-weight: bold; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.stat-card.red .stat-value { color: #ff4757; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.stat-card.blue .stat-value { color: #3742fa; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.stat-card.total .stat-value { color: #2ed573; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.stat-card.change .stat-value { color: #ffa502; }</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>.controls {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 25px;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.ctrl-btn {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>padding: 10px 18px; background: #1a1a1a; border: 1px solid #444;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>color: white; border-radius: 8px; cursor: pointer;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>transition: all 0.3s; font-size: 0.85rem;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.ctrl-btn:hover { background: #333; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.ctrl-btn.danger { border-color: #ff4757; color: #ff4757; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.ctrl-btn.danger:hover { background: #ff4757; color: white; }</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>.log-section {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>background: #1a1a1a; border-radius: 20px; padding: 25px;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>border: 1px solid #333;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.log-section h3 { color: #888; font-size: 1rem; margin-bottom: 15px; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.log-list { max-height: 200px; overflow-y: auto; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.log-item {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>display: flex; align-items: center; padding: 8px 12px;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>margin: 4px 0; border-radius: 8px; font-size: 0.85rem;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>animation: slideIn 0.3s ease;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>@keyframes slideIn {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>from { opacity: 0; transform: translateX(-20px); }<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>to { opacity: 1; transform: translateX(0); }<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.log-red { background: rgba(255,71,87,0.1); border-left: 3px solid #ff4757; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.log-blue { background: rgba(55,66,250,0.1); border-left: 3px solid #3742fa; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.log-change { background: rgba(255,165,2,0.1); border-left: 3px solid #ffa502; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.log-time { color: #666; min-width: 70px; font-size: 0.75rem; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.log-badge {<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>padding: 2px 8px; border-radius: 4px; font-size: 0.7rem;<span class="Apple-converted-space"> </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>font-weight: bold; margin-right: 8px; min-width: 50px; text-align: center;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.badge-red { background: #ff4757; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.badge-blue { background: #3742fa; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.badge-change { background: #ffa502; color: #000; }</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>.device-count {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>position: fixed; bottom: 20px; right: 20px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>background: #1a1a1a; border: 1px solid #333;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>padding: 10px 20px; border-radius: 10px;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>color: #888; font-size: 0.85rem;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>.device-count span { color: #2ed573; font-weight: bold; }</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>@media (max-width: 768px) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>.stats-grid { grid-template-columns: 1fr; }</p>
-<p class="p1"><span class="Apple-converted-space">            </span>.vote-buttons { flex-direction: column; align-items: center; }</p>
-<p class="p1"><span class="Apple-converted-space">            </span>.big-segment { font-size: 1rem; }</p>
-<p class="p1"><span class="Apple-converted-space">            </span>.vs-display { flex-direction: column; gap: 10px; }</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/style&gt;</p>
-<p class="p1">&lt;/head&gt;</p>
-<p class="p1">&lt;body&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;!-- ========== 投票页面（观众扫码进入） ========== --&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="vote-page active" id="votePage"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;h1&gt;🎯 辩论投票&lt;/h1&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;p class="subtitle"&gt;可随时切换立场，实时生效&lt;/p&gt;</p>
-<p class="p2"><span class="Apple-converted-space">        </span></p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="current-choice"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;h3&gt;您当前支持&lt;/h3&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="choice-display choice-none" id="myChoice"&gt;未选择&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="vote-buttons"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;button class="vote-btn-large btn-red" id="btnRed" onclick="vote('red')"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;span class="check-mark"&gt;✓&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;span class="vote-icon"&gt;🔴&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;span&gt;红方&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;button class="vote-btn-large btn-blue" id="btnBlue" onclick="vote('blue')"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;span class="check-mark"&gt;✓&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;span class="vote-icon"&gt;🔵&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;span&gt;蓝方&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;p class="change-tip"&gt;💡 点击另一方按钮即可随时改票，公屏数据实时更新&lt;/p&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="live-counts"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="live-count-item"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="num red" id="liveRed"&gt;0&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="label"&gt;🔴 红方&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="live-count-item"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="num blue" id="liveBlue"&gt;0&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="label"&gt;🔵 蓝方&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;!-- ========== 后台页面（大屏幕展示） ========== --&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="admin-page" id="adminPage"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="login-screen active" id="loginScreen"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;h2&gt;🔐 大屏幕控制台&lt;/h2&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;input type="password" id="adminPwd" placeholder="请输入密码" onkeypress="if(event.key==='Enter')checkLogin()"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;button class="login-btn" onclick="checkLogin()"&gt;进入&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="login-error" id="loginError"&gt;密码错误&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="admin-panel" id="adminPanel"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="admin-header"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;h1&gt;📊 辩论投票 - 实时大屏幕&lt;/h1&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="live-badge"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;span class="live-dot"&gt;&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;span&gt;LIVE&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="qr-display"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;h3&gt;📱 扫码参与投票（可随时改票）&lt;/h3&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div id="qrcode-public"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="qr-url" id="publicUrl"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;button class="copy-btn" onclick="copyUrl()"&gt;复制链接&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="main-display"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="total-votes-display"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>当前共有 &lt;span id="totalVoters"&gt;0&lt;/span&gt; 人参与投票</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
-<p class="p2"><span class="Apple-converted-space">                </span></p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="big-progress" id="bigProgress"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div class="big-segment big-red" id="bigRed" style="width: 50%"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                        </span>🔴 &lt;span id="bigRedNum"&gt;0&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                        </span>&lt;span class="segment-info" id="bigRedPct"&gt;50%&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div class="big-segment big-blue" id="bigBlue" style="width: 50%"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                        </span>🔵 &lt;span id="bigBlueNum"&gt;0&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                        </span>&lt;span class="segment-info" id="bigBluePct"&gt;50%&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="vs-display"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;span class="vs-red" id="vsRed"&gt;0票&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;span class="vs-vs"&gt;VS&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;span class="vs-blue" id="vsBlue"&gt;0票&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;span class="vs-diff" id="vsDiff"&gt;持平&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="stats-grid"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="stat-card red"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div class="stat-label"&gt;🔴 红方人数&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div class="stat-value" id="statRed"&gt;0&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="stat-card blue"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div class="stat-label"&gt;🔵 蓝方人数&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div class="stat-value" id="statBlue"&gt;0&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="stat-card total"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div class="stat-label"&gt;👥 总参与&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div class="stat-value" id="statTotal"&gt;0&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="stat-card change"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div class="stat-label"&gt;🔄 改票次数&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div class="stat-value" id="statChange"&gt;0&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="controls"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;button class="ctrl-btn" onclick="simVote('red')"&gt;🎲 +3红方&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;button class="ctrl-btn" onclick="simVote('blue')"&gt;🎲 +3蓝方&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;button class="ctrl-btn danger" onclick="resetAll()"&gt;🗑️ 重置&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;button class="ctrl-btn" onclick="logout()"&gt;↩️ 退出&lt;/button&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="log-section"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;h3&gt;📝 实时动态（改票也会显示）&lt;/h3&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="log-list" id="logList"&gt;&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;div class="device-count" id="deviceCount" style="display:none;"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>在线设备: &lt;span id="onlineNum"&gt;0&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/div&gt;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;script&gt;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>// ========== 配置 ==========</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const ADMIN_PASSWORD = 'debate2026';</p>
-<p class="p1"><span class="Apple-converted-space">        </span>const STORAGE_KEY = 'debate_votes_v3';</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>// ========== 数据管理 ==========</p>
-<p class="p1"><span class="Apple-converted-space">        </span>function getData() {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const saved = localStorage.getItem(STORAGE_KEY);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>if (!saved) return { red: 0, blue: 0, changes: 0, logs: [], voters: {} };</p>
-<p class="p1"><span class="Apple-converted-space">            </span>return JSON.parse(saved);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>function saveData(data) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>localStorage.setItem(STORAGE_KEY, JSON.stringify(data));</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>// 获取设备ID</p>
-<p class="p1"><span class="Apple-converted-space">        </span>function getDeviceId() {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>let id = localStorage.getItem('debate_device_id');</p>
-<p class="p1"><span class="Apple-converted-space">            </span>if (!id) {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>id = 'D' + Date.now() + Math.random().toString(36).substr(2, 6);</p>
-<p class="p1"><span class="Apple-converted-space">                </span>localStorage.setItem('debate_device_id', id);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>}</p>
-<p class="p1"><span class="Apple-converted-space">            </span>return id;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>// ========== 路由 ==========</p>
-<p class="p1"><span class="Apple-converted-space">        </span>function init() {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const hash = window.location.hash;</p>
-<p class="p2"><span class="Apple-converted-space">            </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>if (hash === '#admin') {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>document.getElementById('votePage').classList.remove('active');</p>
-<p class="p1"><span class="Apple-converted-space">                </span>document.getElementById('adminPage').classList.add('active');</p>
-<p class="p1"><span class="Apple-converted-space">                </span>generateQR();</p>
-<p class="p1"><span class="Apple-converted-space">            </span>} else {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>document.getElementById('votePage').classList.add('active');</p>
-<p class="p1"><span class="Apple-converted-space">                </span>document.getElementById('adminPage').classList.remove('active');</p>
-<p class="p1"><span class="Apple-converted-space">                </span>updateMyChoice();</p>
-<p class="p1"><span class="Apple-converted-space">            </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>// 跨标签页同步</p>
-<p class="p1"><span class="Apple-converted-space">            </span>window.addEventListener('storage', (e) =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>if (e.key === STORAGE_KEY) {</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>refreshAll();</p>
-<p class="p1"><span class="Apple-converted-space">                </span>}</p>
-<p class="p1"><span class="Apple-converted-space">            </span>});</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>// 定时刷新</p>
-<p class="p1"><span class="Apple-converted-space">            </span>setInterval(refreshAll, 500);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>// ========== 投票/改票核心逻辑 ==========</p>
-<p class="p1"><span class="Apple-converted-space">        </span>function vote(team) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const deviceId = getDeviceId();</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const data = getData();</p>
-<p class="p2"><span class="Apple-converted-space">            </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>// 记录之前的立场</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const oldChoice = data.voters[deviceId];</p>
-<p class="p2"><span class="Apple-converted-space">            </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>// 如果点击的是当前立场，不做任何事</p>
-<p class="p1"><span class="Apple-converted-space">            </span>if (oldChoice === team) return;</p>
-<p class="p2"><span class="Apple-converted-space">            </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>// 更新数据</p>
-<p class="p1"><span class="Apple-converted-space">            </span>if (oldChoice) {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>// 改票：旧阵营减1</p>
-<p class="p1"><span class="Apple-converted-space">                </span>data[oldChoice]--;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>data.changes++;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>// 记录改票日志</p>
-<p class="p1"><span class="Apple-converted-space">                </span>data.logs.unshift({</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>type: 'change',</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>device: deviceId,</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>from: oldChoice,</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>to: team,</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>time: new Date().toLocaleTimeString('zh-CN', {hour12:false})</p>
-<p class="p1"><span class="Apple-converted-space">                </span>});</p>
-<p class="p1"><span class="Apple-converted-space">            </span>} else {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>// 新投票</p>
-<p class="p1"><span class="Apple-converted-space">                </span>data.logs.unshift({</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>type: 'new',</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>device: deviceId,</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>team: team,</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>time: new Date().toLocaleTimeString('zh-CN', {hour12:false})</p>
-<p class="p1"><span class="Apple-converted-space">                </span>});</p>
-<p class="p1"><span class="Apple-converted-space">            </span>}</p>
-<p class="p2"><span class="Apple-converted-space">            </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>// 新阵营加1</p>
-<p class="p1"><span class="Apple-converted-space">            </span>data[team]++;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>data.voters[deviceId] = team;</p>
-<p class="p2"><span class="Apple-converted-space">            </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>// 限制日志数量</p>
-<p class="p1"><span class="Apple-converted-space">            </span>if (data.logs.length &gt; 100) data.logs.pop();</p>
-<p class="p2"><span class="Apple-converted-space">            </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>saveData(data);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>updateMyChoice();</p>
-<p class="p1"><span class="Apple-converted-space">            </span>refreshAll();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>// ========== 更新我的选择显示 ==========</p>
-<p class="p1"><span class="Apple-converted-space">        </span>function updateMyChoice() {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const data = getData();</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const deviceId = getDeviceId();</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const myChoice = data.voters[deviceId];</p>
-<p class="p2"><span class="Apple-converted-space">            </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const display = document.getElementById('myChoice');</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const btnRed = document.getElementById('btnRed');</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const btnBlue = document.getElementById('btnBlue');</p>
-<p class="p2"><span class="Apple-converted-space">            </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>// 重置按钮状态</p>
-<p class="p1"><span class="Apple-converted-space">            </span>btnRed.classList.remove('selected');</p>
-<p class="p1"><span class="Apple-converted-space">            </span>btnBlue.classList.remove('selected');</p>
-<p class="p2"><span class="Apple-converted-space">            </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>if (!myChoice) {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>display.textContent = '未选择';</p>
-<p class="p1"><span class="Apple-converted-space">                </span>display.className = 'choice-display choice-none';</p>
-<p class="p1"><span class="Apple-converted-space">            </span>} else if (myChoice === 'red') {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>display.textContent = '🔴 红方';</p>
-<p class="p1"><span class="Apple-converted-space">                </span>display.className = 'choice-display choice-red';</p>
-<p class="p1"><span class="Apple-converted-space">                </span>btnRed.classList.add('selected');</p>
-<p class="p1"><span class="Apple-converted-space">            </span>} else {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>display.textContent = '🔵 蓝方';</p>
-<p class="p1"><span class="Apple-converted-space">                </span>display.className = 'choice-display choice-blue';</p>
-<p class="p1"><span class="Apple-converted-space">                </span>btnBlue.classList.add('selected');</p>
-<p class="p1"><span class="Apple-converted-space">            </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>// ========== 刷新所有显示 ==========</p>
-<p class="p1"><span class="Apple-converted-space">        </span>function refreshAll() {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const data = getData();</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const total = data.red + data.blue;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const voters = Object.keys(data.voters).length;</p>
-<p class="p2"><span class="Apple-converted-space">            </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>// 投票页实时数据</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('liveRed').textContent = data.red;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('liveBlue').textContent = data.blue;</p>
-<p class="p2"><span class="Apple-converted-space">            </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>// 后台数据</p>
-<p class="p1"><span class="Apple-converted-space">            </span>if (document.getElementById('adminPanel').classList.contains('active')) {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>refreshAdmin(data, total, voters);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>function refreshAdmin(data, total, voters) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>// 数字</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('statRed').textContent = data.red;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('statBlue').textContent = data.blue;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('statTotal').textContent = voters;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('statChange').textContent = data.changes;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('totalVoters').textContent = voters;</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>// 进度条</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const redPct = total &gt; 0 ? (data.red / total * 100).toFixed(1) : 50;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const bluePct = total &gt; 0 ? (data.blue / total * 100).toFixed(1) : 50;</p>
-<p class="p2"><span class="Apple-converted-space">            </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('bigRed').style.width = redPct + '%';</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('bigRedNum').textContent = data.red;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('bigRedPct').textContent = redPct + '%';</p>
-<p class="p2"><span class="Apple-converted-space">            </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('bigBlue').style.width = bluePct + '%';</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('bigBlueNum').textContent = data.blue;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('bigBluePct').textContent = bluePct + '%';</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>// VS显示</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('vsRed').textContent = data.red + '票';</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('vsBlue').textContent = data.blue + '票';</p>
-<p class="p2"><span class="Apple-converted-space">            </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const diff = Math.abs(data.red - data.blue);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const diffEl = document.getElementById('vsDiff');</p>
-<p class="p1"><span class="Apple-converted-space">            </span>if (diff === 0) {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>diffEl.textContent = '🤝 持平';</p>
-<p class="p1"><span class="Apple-converted-space">            </span>} else if (data.red &gt; data.blue) {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>diffEl.textContent = `🔴 领先 ${diff} 票`;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>} else {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>diffEl.textContent = `🔵 领先 ${diff} 票`;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">            </span>// 日志</p>
-<p class="p1"><span class="Apple-converted-space">            </span>updateLogs(data.logs);</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>function updateLogs(logs) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const container = document.getElementById('logList');</p>
-<p class="p1"><span class="Apple-converted-space">            </span>container.innerHTML = logs.slice(0, 15).map(log =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>if (log.type === 'change') {</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>return `</p>
-<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div class="log-item log-change"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                            </span>&lt;span class="log-time"&gt;${log.time}&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                            </span>&lt;span class="log-badge badge-change"&gt;改票&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                            </span>&lt;span&gt;${log.device.slice(-4)}: ${log.from==='red'?'红':'蓝'}→${log.to==='red'?'红':'蓝'}&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>`;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>} else {</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>return `</p>
-<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div class="log-item ${log.team==='red'?'log-red':'log-blue'}"&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                            </span>&lt;span class="log-time"&gt;${log.time}&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                            </span>&lt;span class="log-badge ${log.team==='red'?'badge-red':'badge-blue'}"&gt;新票&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                            </span>&lt;span&gt;${log.device.slice(-4)} 投给${log.team==='red'?'红方':'蓝方'}&lt;/span&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/div&gt;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>`;</p>
-<p class="p1"><span class="Apple-converted-space">                </span>}</p>
-<p class="p1"><span class="Apple-converted-space">            </span>}).join('');</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>// ========== 后台登录 ==========</p>
-<p class="p1"><span class="Apple-converted-space">        </span>function checkLogin() {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const pwd = document.getElementById('adminPwd').value;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>if (pwd === ADMIN_PASSWORD) {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>document.getElementById('loginScreen').classList.remove('active');</p>
-<p class="p1"><span class="Apple-converted-space">                </span>document.getElementById('adminPanel').classList.add('active');</p>
-<p class="p1"><span class="Apple-converted-space">                </span>refreshAll();</p>
-<p class="p1"><span class="Apple-converted-space">            </span>} else {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>const err = document.getElementById('loginError');</p>
-<p class="p1"><span class="Apple-converted-space">                </span>err.classList.add('show');</p>
-<p class="p1"><span class="Apple-converted-space">                </span>setTimeout(() =&gt; err.classList.remove('show'), 2000);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>function logout() {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('adminPanel').classList.remove('active');</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('loginScreen').classList.add('active');</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('adminPwd').value = '';</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>// ========== 二维码 ==========</p>
-<p class="p1"><span class="Apple-converted-space">        </span>function generateQR() {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const baseUrl = window.location.href.split('#')[0];</p>
-<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('publicUrl').textContent = baseUrl;</p>
-<p class="p2"><span class="Apple-converted-space">            </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>const qrContainer = document.getElementById('qrcode-public');</p>
-<p class="p1"><span class="Apple-converted-space">            </span>qrContainer.innerHTML = '';</p>
-<p class="p2"><span class="Apple-converted-space">            </span></p>
-<p class="p1"><span class="Apple-converted-space">            </span>new QRCode(qrContainer, {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>text: baseUrl,</p>
-<p class="p1"><span class="Apple-converted-space">                </span>width: 200,</p>
-<p class="p1"><span class="Apple-converted-space">                </span>height: 200,</p>
-<p class="p1"><span class="Apple-converted-space">                </span>colorDark: '#000000',</p>
-<p class="p1"><span class="Apple-converted-space">                </span>colorLight: '#ffffff',</p>
-<p class="p1"><span class="Apple-converted-space">                </span>correctLevel: QRCode.CorrectLevel.H</p>
-<p class="p1"><span class="Apple-converted-space">            </span>});</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>function copyUrl() {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>const url = document.getElementById('publicUrl').textContent;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>navigator.clipboard.writeText(url).then(() =&gt; alert('链接已复制'));</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>// ========== 模拟 &amp; 重置 ==========</p>
-<p class="p1"><span class="Apple-converted-space">        </span>function simVote(team) {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>for (let i = 0; i &lt; 3; i++) {</p>
-<p class="p1"><span class="Apple-converted-space">                </span>setTimeout(() =&gt; {</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>const data = getData();</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>const fakeId = 'SIM' + Date.now() + i;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>data[team]++;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>data.voters[fakeId] = team;</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>data.logs.unshift({</p>
-<p class="p1"><span class="Apple-converted-space">                        </span>type: 'new', device: fakeId, team: team,</p>
-<p class="p1"><span class="Apple-converted-space">                        </span>time: new Date().toLocaleTimeString('zh-CN', {hour12:false})</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>});</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>if (data.logs.length &gt; 100) data.logs.pop();</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>saveData(data);</p>
-<p class="p1"><span class="Apple-converted-space">                    </span>refreshAll();</p>
-<p class="p1"><span class="Apple-converted-space">                </span>}, i * 150);</p>
-<p class="p1"><span class="Apple-converted-space">            </span>}</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>function resetAll() {</p>
-<p class="p1"><span class="Apple-converted-space">            </span>if (!confirm('⚠️ 确定清空所有数据？所有人需要重新投票！')) return;</p>
-<p class="p1"><span class="Apple-converted-space">            </span>saveData({ red: 0, blue: 0, changes: 0, logs: [], voters: {} });</p>
-<p class="p1"><span class="Apple-converted-space">            </span>localStorage.removeItem('debate_device_id');</p>
-<p class="p1"><span class="Apple-converted-space">            </span>alert('已重置！请刷新所有设备页面');</p>
-<p class="p1"><span class="Apple-converted-space">            </span>refreshAll();</p>
-<p class="p1"><span class="Apple-converted-space">        </span>}</p>
-<p class="p2"><br></p>
-<p class="p1"><span class="Apple-converted-space">        </span>// ========== 启动 ==========</p>
-<p class="p1"><span class="Apple-converted-space">        </span>window.onload = init;</p>
-<p class="p1"><span class="Apple-converted-space">        </span>window.onhashchange = init;</p>
-<p class="p1"><span class="Apple-converted-space">    </span>&lt;/script&gt;</p>
-<p class="p1">&lt;/body&gt;</p>
-<p class="p1">&lt;/html&gt;</p>
+
+    <!-- 投票页面 -->
+    <div class="vote-page active" id="votePage">
+        <h1>🎯 辩论投票</h1>
+        <p class="subtitle">可随时切换立场，实时生效</p>
+        
+        <div class="current-choice">
+            <h3>您当前支持</h3>
+            <div class="choice-display choice-none" id="myChoice">未选择</div>
+        </div>
+
+        <div class="vote-buttons">
+            <button class="vote-btn-large btn-red" id="btnRed" onclick="vote('red')">
+                <span class="check-mark">✓</span>
+                <span class="vote-icon">🔴</span>
+                <span>红方</span>
+            </button>
+            <button class="vote-btn-large btn-blue" id="btnBlue" onclick="vote('blue')">
+                <span class="check-mark">✓</span>
+                <span class="vote-icon">🔵</span>
+                <span>蓝方</span>
+            </button>
+        </div>
+
+        <p class="change-tip">💡 点击另一方按钮即可随时改票，公屏数据实时更新</p>
+
+        <div class="live-counts">
+            <div class="live-count-item">
+                <div class="num red" id="liveRed">0</div>
+                <div class="label">🔴 红方</div>
+            </div>
+            <div class="live-count-item">
+                <div class="num blue" id="liveBlue">0</div>
+                <div class="label">🔵 蓝方</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 后台页面 -->
+    <div class="admin-page" id="adminPage">
+        <div class="login-screen active" id="loginScreen">
+            <h2>🔐 大屏幕控制台</h2>
+            <input type="password" id="adminPwd" placeholder="请输入密码" onkeypress="if(event.key==='Enter')checkLogin()">
+            <button class="login-btn" onclick="checkLogin()">进入</button>
+            <div class="login-error" id="loginError">密码错误</div>
+        </div>
+
+        <div class="admin-panel" id="adminPanel">
+            <div class="admin-header">
+                <h1>📊 辩论投票 - 实时大屏幕</h1>
+                <div class="live-badge">
+                    <span class="live-dot"></span>
+                    <span>LIVE</span>
+                </div>
+            </div>
+
+            <div class="qr-display">
+                <h3>📱 扫码参与投票（可随时改票）</h3>
+                <div id="qrcode-public"></div>
+                <div class="qr-url" id="publicUrl"></div>
+                <button class="copy-btn" onclick="copyUrl()">复制链接</button>
+            </div>
+
+            <div class="main-display">
+                <div class="total-votes-display">
+                    当前共有 <span id="totalVoters">0</span> 人参与投票
+                </div>
+                
+                <!-- 对抗柱状图 -->
+                <div class="battle-chart">
+                    <div class="battle-bars">
+                        <div class="battle-bar battle-red" id="battleRed" style="width: 50%">
+                            <span id="battleRedNum">0</span>
+                        </div>
+                        <div class="battle-bar battle-blue" id="battleBlue" style="width: 50%">
+                            <span id="battleBlueNum">0</span>
+                        </div>
+                        <div class="battle-center" id="battleCenter">VS</div>
+                    </div>
+                </div>
+                <div class="battle-labels">
+                    <span class="battle-label-red">🔴 红方 <span id="labelRed">0%</span></span>
+                    <span class="battle-label-blue">🔵 蓝方 <span id="labelBlue">0%</span></span>
+                </div>
+                <div class="battle-tug" id="battleTug">
+                    双方势均力敌，等待投票...
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card red">
+                    <div class="stat-label">🔴 红方人数</div>
+                    <div class="stat-value" id="statRed">0</div>
+                </div>
+                <div class="stat-card blue">
+                    <div class="stat-label">🔵 蓝方人数</div>
+                    <div class="stat-value" id="statBlue">0</div>
+                </div>
+                <div class="stat-card total">
+                    <div class="stat-label">👥 总参与</div>
+                    <div class="stat-value" id="statTotal">0</div>
+                </div>
+                <div class="stat-card change">
+                    <div class="stat-label">🔄 改票次数</div>
+                    <div class="stat-value" id="statChange">0</div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="ctrl-btn" onclick="simVote('red')">🎲 +3红方</button>
+                <button class="ctrl-btn" onclick="simVote('blue')">🎲 +3蓝方</button>
+                <button class="ctrl-btn danger" onclick="resetAll()">🗑️ 重置</button>
+                <button class="ctrl-btn" onclick="logout()">↩️ 退出</button>
+            </div>
+
+            <div class="log-section">
+                <h3>📝 实时动态（改票也会显示）</h3>
+                <div class="log-list" id="logList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 配置
+        const ADMIN_PASSWORD = 'debate2026';
+        const STORAGE_KEY = 'debate_votes_v3';
+
+        // 数据管理
+        function getData() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (!saved) return { red: 0, blue: 0, changes: 0, logs: [], voters: {} };
+            return JSON.parse(saved);
+        }
+
+        function saveData(data) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function getDeviceId() {
+            let id = localStorage.getItem('debate_device_id');
+            if (!id) {
+                id = 'D' + Date.now() + Math.random().toString(36).substr(2, 6);
+                localStorage.setItem('debate_device_id', id);
+            }
+            return id;
+        }
+
+        // 路由
+        function init() {
+            const hash = window.location.hash;
+            
+            if (hash === '#admin') {
+                document.getElementById('votePage').classList.remove('active');
+                document.getElementById('adminPage').classList.add('active');
+                generateQR();
+            } else {
+                document.getElementById('votePage').classList.add('active');
+                document.getElementById('adminPage').classList.remove('active');
+                updateMyChoice();
+            }
+
+            window.addEventListener('storage', (e) => {
+                if (e.key === STORAGE_KEY) refreshAll();
+            });
+
+            setInterval(refreshAll, 500);
+        }
+
+        // 投票核心
+        function vote(team) {
+            const deviceId = getDeviceId();
+            const data = getData();
+            const oldChoice = data.voters[deviceId];
+            
+            if (oldChoice === team) return;
+            
+            if (oldChoice) {
+                data[oldChoice]--;
+                data.changes++;
+                data.logs.unshift({
+                    type: 'change',
+                    device: deviceId,
+                    from: oldChoice,
+                    to: team,
+                    time: new Date().toLocaleTimeString('zh-CN', {hour12:false})
+                });
+            } else {
+                data.logs.unshift({
+                    type: 'new',
+                    device: deviceId,
+                    team: team,
+                    time: new Date().toLocaleTimeString('zh-CN', {hour12:false})
+                });
+            }
+            
+            data[team]++;
+            data.voters[deviceId] = team;
+            if (data.logs.length > 100) data.logs.pop();
+            
+            saveData(data);
+            updateMyChoice();
+            refreshAll();
+        }
+
+        function updateMyChoice() {
+            const data = getData();
+            const deviceId = getDeviceId();
+            const myChoice = data.voters[deviceId];
+            
+            const display = document.getElementById('myChoice');
+            const btnRed = document.getElementById('btnRed');
+            const btnBlue = document.getElementById('btnBlue');
+            
+            btnRed.classList.remove('selected');
+            btnBlue.classList.remove('selected');
+            
+            if (!myChoice) {
+                display.textContent = '未选择';
+                display.className = 'choice-display choice-none';
+            } else if (myChoice === 'red') {
+                display.textContent = '🔴 红方';
+                display.className = 'choice-display choice-red';
+                btnRed.classList.add('selected');
+            } else {
+                display.textContent = '🔵 蓝方';
+                display.className = 'choice-display choice-blue';
+                btnBlue.classList.add('selected');
+            }
+        }
+
+        function refreshAll() {
+            const data = getData();
+            const total = data.red + data.blue;
+            const voters = Object.keys(data.voters).length;
+            
+            document.getElementById('liveRed').textContent = data.red;
+            document.getElementById('liveBlue').textContent = data.blue;
+            
+            if (document.getElementById('adminPanel').classList.contains('active')) {
+                refreshAdmin(data, total, voters);
+            }
+        }
+
+        function refreshAdmin(data, total, voters) {
+            document.getElementById('statRed').textContent = data.red;
+            document.getElementById('statBlue').textContent = data.blue;
+            document.getElementById('statTotal').textContent = voters;
+            document.getElementById('statChange').textContent = data.changes;
+            document.getElementById('totalVoters').textContent = voters;
+
+            // 对抗柱状图计算
+            const redPct = total > 0 ? (data.red / total * 100) : 50;
+            const bluePct = total > 0 ? (data.blue / total * 100) : 50;
+            
+            // 更新柱状图宽度
+            document.getElementById('battleRed').style.width = redPct + '%';
+            document.getElementById('battleBlue').style.width = bluePct + '%';
+            
+            // 更新数字
+            document.getElementById('battleRedNum').textContent = data.red;
+            document.getElementById('battleBlueNum').textContent = data.blue;
+            
+            // 更新百分比标签
+            document.getElementById('labelRed').textContent = redPct.toFixed(1) + '%';
+            document.getElementById('labelBlue').textContent = bluePct.toFixed(1) + '%';
+            
+            // 更新中心VS文字
+            const center = document.getElementById('battleCenter');
+            const diff = Math.abs(data.red - data.blue);
+            if (diff === 0) {
+                center.textContent = 'VS';
+                center.style.background = '#ffd700';
+            } else if (data.red > data.blue) {
+                center.textContent = '🔴';
+                center.style.background = '#ff4757';
+                center.style.color = 'white';
+            } else {
+                center.textContent = '🔵';
+                center.style.background = '#3742fa';
+                center.style.color = 'white';
+            }
+            
+            // 更新拉扯状态文字
+            const tug = document.getElementById('battleTug');
+            if (total === 0) {
+                tug.innerHTML = '双方势均力敌，等待投票...';
+            } else if (diff <= 2) {
+                tug.innerHTML = '🔥 <span>战况胶着！</span> 双方差距极小';
+            } else if (data.red > data.blue) {
+                tug.innerHTML = `🔴 <span>红方优势！</span> 领先 ${diff} 票，蓝方还有机会反超`;
+            } else {
+                tug.innerHTML = `🔵 <span>蓝方优势！</span> 领先 ${diff} 票，红方还有机会反超`;
+            }
+
+            updateLogs(data.logs);
+        }
+
+        function updateLogs(logs) {
+            const container = document.getElementById('logList');
+            container.innerHTML = logs.slice(0, 15).map(log => {
+                if (log.type === 'change') {
+                    return `<div class="log-item log-change"><span class="log-time">${log.time}</span><span class="log-badge badge-change">改票</span><span>${log.device.slice(-4)}: ${log.from==='red'?'红':'蓝'}→${log.to==='red'?'红':'蓝'}</span></div>`;
+                } else {
+                    return `<div class="log-item ${log.team==='red'?'log-red':'log-blue'}"><span class="log-time">${log.time}</span><span class="log-badge ${log.team==='red'?'badge-red':'badge-blue'}">新票</span><span>${log.device.slice(-4)} 投给${log.team==='red'?'红方':'蓝方'}</span></div>`;
+                }
+            }).join('');
+        }
+
+        function checkLogin() {
+            const pwd = document.getElementById('adminPwd').value;
+            if (pwd === ADMIN_PASSWORD) {
+                document.getElementById('loginScreen').classList.remove('active');
+                document.getElementById('adminPanel').classList.add('active');
+                refreshAll();
+            } else {
+                const err = document.getElementById('loginError');
+                err.classList.add('show');
+                setTimeout(() => err.classList.remove('show'), 2000);
+            }
+        }
+
+        function logout() {
+            document.getElementById('adminPanel').classList.remove('active');
+            document.getElementById('loginScreen').classList.add('active');
+            document.getElementById('adminPwd').value = '';
+        }
+
+        // 二维码生成（使用在线API，不依赖外部库）
+        function generateQR() {
+            const baseUrl = window.location.href.split('#')[0];
+            document.getElementById('publicUrl').textContent = baseUrl;
+            
+            const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(baseUrl);
+            const qrContainer = document.getElementById('qrcode-public');
+            qrContainer.innerHTML = `<img src="${qrUrl}" width="200" height="200" style="display:block;">`;
+        }
+
+        function copyUrl() {
+            const url = document.getElementById('publicUrl').textContent;
+            navigator.clipboard.writeText(url).then(() => alert('链接已复制'));
+        }
+
+        function simVote(team) {
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => {
+                    const data = getData();
+                    const fakeId = 'SIM' + Date.now() + i;
+                    data[team]++;
+                    data.voters[fakeId] = team;
+                    data.logs.unshift({
+                        type: 'new', device: fakeId, team: team,
+                        time: new Date().toLocaleTimeString('zh-CN', {hour12:false})
+                    });
+                    if (data.logs.length > 100) data.logs.pop();
+                    saveData(data);
+                    refreshAll();
+                }, i * 150);
+            }
+        }
+
+        function resetAll() {
+            if (!confirm('⚠️ 确定清空所有数据？所有人需要重新投票！')) return;
+            saveData({ red: 0, blue: 0, changes: 0, logs: [], voters: {} });
+            localStorage.removeItem('debate_device_id');
+            alert('已重置！请刷新所有设备页面');
+            refreshAll();
+        }
+
+        window.onload = init;
+        window.onhashchange = init;
+    </script>
 </body>
 </html>
